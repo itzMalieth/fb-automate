@@ -181,3 +181,5 @@ cython_debug/
 # database files and error file
 *.db
 error.txt
+
+example_usage.py

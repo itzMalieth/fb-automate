@@ -46,15 +46,39 @@ class fbAutoFirefox:
         def is_emoji(c):
             return c in ('\U0001F600', '\U0001F64F') or '\U0001F300' <= c <= '\U0001F5FF' or '\U0001F680' <= c <= '\U0001F6FF' or '\U0001F700' <= c <= '\U0001F77F' or '\U0001F780' <= c <= '\U0001F7FF' or '\U0001F800' <= c <= '\U0001F8FF' or '\U0001F900' <= c <= '\U0001F9FF' or '\U0001FA00' <= c <= '\U0001FA6F' or '\U0001FA70' <= c <= '\U0001FAFF'
         def send_emoji(emoji):
-            self.driver.execute_script('x=findAll("i",{"aria-label":"Emoji"});return x[x.length-1];').click()
-            time.sleep(1)
             try:
-                self.driver.execute_script('x=findAll("div",{"aria-label":"Flags"});return x[x.length-1];').click()
-                time.sleep(1)
-                self.driver.execute_script('x=findAll("img",{alt:"'+emoji+'"});return x[x.length-1];').click()
+                # Try direct send first, which often works in modern browsers
+                element.send_keys(emoji)
+                return
             except:
                 pass
-            self.driver.execute_script('x=findAll("div",{"aria-label":"Write something..."});return x[x.length-1];').click()
+
+            try:
+                emoji_icon = self.driver.execute_script('x=findAll("i",{"aria-label":"Emoji"});return x[x.length-1];')
+                if emoji_icon:
+                    emoji_icon.click()
+                    time.sleep(1)
+                    try:
+                        flags_tab = self.driver.execute_script('x=findAll("div",{"aria-label":"Flags"});return x[x.length-1];')
+                        if flags_tab:
+                            flags_tab.click()
+                            time.sleep(1)
+                        
+                        target_emoji = self.driver.execute_script('x=findAll("img",{alt:"'+emoji+'"});return x[x.length-1];')
+                        if target_emoji:
+                            target_emoji.click()
+                    except:
+                        pass
+                    
+                    # Try to focus back to the editor
+                    editor = self.driver.execute_script('x=findAll("div",{"aria-label":"Write something..."});return x[x.length-1];')
+                    if editor:
+                        editor.click()
+                else:
+                    # If picker icon not found, last resort is already tried above (send_keys)
+                    pass
+            except Exception as e:
+                print(f"Warning: Could not send emoji {emoji} via picker: {e}")
         for char in text.replace('\r', ''):
             if is_emoji(char):
                 send_emoji(char)
